@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("STUDENT") // "ADMIN", "TEACHER", "STUDENT"
+  className String?  // Only for students (e.g., "10-A")
+
+  marks     Mark[]   @relation("StudentMarks")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  
+  marks     Mark[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Mark {
+  id        String   @id @default(cuid())
+  score     Int
+  term      String   // "Term 1", "Term 2", "Finals"
+  
+  studentId String
+  student   User     @relation("StudentMarks", fields: [studentId], references: [id], onDelete: Cascade)
+  
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, subjectId, term]) // A student has only one mark per subject per term
+}
